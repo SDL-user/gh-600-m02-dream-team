@@ -1,0 +1,52 @@
+{
+  "projects": [
+    {
+      "name": "Customer Portal Refresh",
+      "owner": "Maya Chen",
+      "status": "Active",
+      "recentActivity": "Completed the account settings review and shared updated screen flows.",
+      "priority": "High",
+      "summary": "Modernize the customer portal so customers can manage accounts and find support more easily."
+    },
+    {
+      "name": "Analytics Foundations",
+      "owner": "Jordan Lee",
+      "status": "In Progress",
+      "recentActivity": "The event taxonomy draft is ready for feedback from product and data teams.",
+      "priority": "Medium",
+      "summary": "Create a consistent analytics foundation that helps teams make confident product decisions."
+    },
+    {
+      "name": "Mobile Onboarding",
+      "owner": "Priya Patel",
+      "status": "At Risk",
+      "recentActivity": "A device-testing delay may move the planned usability sessions by one week.",
+      "priority": "High",
+      "summary": "Make the first-run mobile experience simpler and help new users reach value sooner."
+    },
+    {
+      "name": "Help Center Migration",
+      "owner": "Alex Morgan",
+      "status": "Blocked",
+      "recentActivity": "Migration is waiting on final approval for the new content structure.",
+      "priority": "High",
+      "summary": "Move support articles into a searchable, maintainable help center for contributors and customers."
+    },
+    {
+      "name": "Design System Updates",
+      "owner": "Sam Rivera",
+      "status": "Completed",
+      "recentActivity": "The updated component guidance was published for the whole product team.",
+      "priority": "Low",
+      "summary": "Document shared interface patterns to make product experiences more consistent."
+    },
+    {
+      "name": "Partner API Improvements",
+      "owner": "Taylor Kim",
+      "status": "On Hold",
+      "recentActivity": "The next planning review is scheduled after the partner team's release window.",
+      "priority": "Medium",
+      "summary": "Improve API reliability and documentation for teams building partner integrations."
+    }
+  ]
+}

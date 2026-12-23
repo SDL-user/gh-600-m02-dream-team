@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fb">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer>
+      const statusSlugs = new Map([
+        ["active", "active"],
+        ["in progress", "in-progress"],
+        ["at risk", "at-risk"],
+        ["blocked", "blocked"],
+        ["completed", "completed"],
+        ["on hold", "on-hold"],
+      ]);
+      const prioritySlugs = new Map([
+        ["high", "high"],
+        ["medium", "medium"],
+        ["low", "low"],
+      ]);
+
+      const cleanValue = (value, fallback) => {
+        if (typeof value !== "string") return fallback;
+        const cleaned = value.trim();
+        return cleaned || fallback;
+      };
+
+      const makeElement = (tagName, className, text) => {
+        const element = document.createElement(tagName);
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
+        return element;
+      };
+
+      const makeLabeledSection = (label, className, text) => {
+        const section = makeElement("section", className);
+        section.append(makeElement("h4", "project-card__label", label));
+        section.append(makeElement("p", "", text));
+        return section;
+      };
+
+      const makeProjectCard = (project) => {
+        const name = cleanValue(project.name, "Untitled project");
+        const owner = cleanValue(project.owner, "Unknown owner");
+        const status = cleanValue(project.status, "Unknown");
+        const activity = cleanValue(project.recentActivity, "No recent activity provided.");
+        const priority = cleanValue(project.priority, "Unknown");
+        const summary = cleanValue(project.summary, "No summary provided.");
+        const statusSlug = statusSlugs.get(status.toLowerCase()) || "unknown";
+        const prioritySlug = prioritySlugs.get(priority.toLowerCase()) || "unknown";
+
+        const card = makeElement("article", "project-card");
+        card.dataset.status = statusSlug;
+        card.dataset.priority = prioritySlug;
+
+        const header = makeElement("header", "project-card__header");
+        header.append(makeElement("h3", "project-card__name", name));
+        const statusBadge = makeElement("span", "status-badge", status);
+        statusBadge.dataset.status = statusSlug;
+        header.append(statusBadge);
+        card.append(header);
+
+        const metadata = makeElement("dl", "project-card__meta");
+        metadata.append(makeElement("dt", "", "Owner"));
+        metadata.append(makeElement("dd", "project-card__owner", owner));
+        metadata.append(makeElement("dt", "", "Priority"));
+        const priorityValue = makeElement("dd");
+        const priorityBadge = makeElement("span", "priority-badge", priority);
+        priorityBadge.dataset.priority = prioritySlug;
+        priorityValue.append(priorityBadge);
+        metadata.append(priorityValue);
+        card.append(metadata);
+
+        card.append(makeLabeledSection("Recent activity", "project-card__activity", activity));
+        card.append(makeLabeledSection("Summary", "project-card__summary", summary));
+        return card;
+      };
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const loadingState = document.querySelector("#loading-state");
+        const grid = document.querySelector("#dashboard-grid");
+        const emptyState = document.querySelector("#empty-state");
+        const errorState = document.querySelector("#error-state");
+        const errorMessage = document.querySelector("#error-message");
+        const retryButton = document.querySelector("#retry-load");
+        const projectCount = document.querySelector("#project-count");
+
+        const loadProjects = async () => {
+          loadingState.hidden = false;
+          grid.hidden = true;
+          emptyState.hidden = true;
+          errorState.hidden = true;
+          projectCount.textContent = "Loading projects…";
+          retryButton.disabled = true;
+
+          try {
+            const response = await fetch("project-data.json", { cache: "no-store" });
+            if (!response.ok) {
+              throw new Error(`Project data request failed (${response.status}).`);
+            }
+
+            const data = await response.json();
+            if (!data || !Array.isArray(data.projects)) {
+              throw new Error("Project data must contain a projects array.");
+            }
+
+            const fragment = document.createDocumentFragment();
+            data.projects.forEach((project) => {
+              if (project && typeof project === "object" && !Array.isArray(project)) {
+                fragment.append(makeProjectCard(project));
+              }
+            });
+            const renderedCount = fragment.childElementCount;
+            grid.replaceChildren(fragment);
+            projectCount.textContent = `${renderedCount} ${renderedCount === 1 ? "project" : "projects"}`;
+            emptyState.hidden = renderedCount !== 0;
+            grid.hidden = renderedCount === 0;
+          } catch {
+            errorMessage.textContent = "We couldn’t load the project data. Check your connection and try again.";
+            errorState.hidden = false;
+            projectCount.textContent = "Project count unavailable";
+          } finally {
+            loadingState.hidden = true;
+            retryButton.disabled = false;
+          }
+        };
+
+        retryButton.addEventListener("click", loadProjects);
+        loadProjects();
+      });
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <p class="noscript-notice">Project Pulse needs JavaScript enabled to load project data.</p>
+    </noscript>
+    <main class="dashboard" id="main-content">
+      <header class="dashboard__header">
+        <p class="dashboard__eyebrow">Team overview</p>
+        <h1>Project Pulse</h1>
+        <p class="dashboard__intro">A clear snapshot of project health, ownership, and recent momentum.</p>
+        <p class="project-count" id="project-count" aria-live="polite">Loading projects…</p>
+      </header>
+
+      <section class="dashboard__projects" aria-labelledby="projects-heading">
+        <h2 class="visually-hidden" id="projects-heading">Projects</h2>
+        <div class="dashboard-state dashboard-state--loading" id="loading-state" role="status" aria-live="polite">
+          <span class="loading-indicator" aria-hidden="true"></span>
+          <p>Loading projects…</p>
+        </div>
+        <div class="dashboard-grid" id="dashboard-grid" aria-label="Project cards" hidden></div>
+        <div class="dashboard-state dashboard-state--empty" id="empty-state" hidden>
+          <h3>No projects yet</h3>
+          <p>When projects are added, they’ll appear here.</p>
+        </div>
+        <div class="dashboard-state dashboard-state--error" id="error-state" role="alert" hidden>
+          <h3>Project data unavailable</h3>
+          <p id="error-message">We couldn’t load the project data. Check your connection and try again.</p>
+          <button class="retry-button" id="retry-load" type="button">Retry loading projects</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
